@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador - Módulo de Young</title>
+    <script src="https://cdn.plot.ly/plotly-2.18.0.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: bold;
+        }
+
+        .main-content {
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1.5fr;
+            gap: 24px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .panel h2 {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 24px;
+            text-align: center;
+        }
+
+        .control-group {
+            margin-bottom: 24px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.9em;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .control-group select,
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .control-group select {
+            background: #e3f2fd;
+            border-color: #42a5f5;
+            color: #1565c0;
+            font-weight: 600;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 5px;
+            outline: none;
+            margin-bottom: 12px;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #4caf50;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .btn-simulate {
+            width: 100%;
+            padding: 18px;
+            background: #ff6f00;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(255, 111, 0, 0.4);
+            transition: all 0.3s;
+        }
+
+        .btn-simulate:hover {
+            background: #e65100;
+            transform: scale(1.05);
+        }
+
+        .visualization-box {
+            margin-bottom: 24px;
+        }
+
+        .state-label {
+            font-size: 0.85em;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .bar {
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            position: relative;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            margin-bottom: 8px;
+        }
+
+        .arrow {
+            position: absolute;
+            right: -80px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+        }
+
+        .arrow-line {
+            width: 48px;
+            height: 4px;
+            background: #ff6f00;
+        }
+
+        .arrow-head {
+            width: 0;
+            height: 0;
+            border-top: 12px solid transparent;
+            border-bottom: 12px solid transparent;
+            border-left: 16px solid #ff6f00;
+        }
+
+        .arrow-label {
+            margin-left: 8px;
+            color: #ff6f00;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .delta-label {
+            text-align: center;
+            color: #4caf50;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .graph-container {
+            background: #f5f5f5;
+            border-radius: 8px;
+            padding: 16px;
+            border: 2px solid #e0e0e0;
+        }
+
+        .graph-title {
+            text-align: center;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 12px;
+        }
+
+        .result-box {
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .result-box.blue {
+            background: #e3f2fd;
+            border: 2px solid #42a5f5;
+        }
+
+        .result-box.orange {
+            background: #fff3e0;
+            border: 2px solid #fb8c00;
+        }
+
+        .result-box.green {
+            background: #e8f5e9;
+            border: 3px solid #4caf50;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+
+        .result-box.purple {
+            background: #f3e5f5;
+            border: 2px solid #ab47bc;
+        }
+
+        .result-label {
+            font-size: 0.85em;
+            margin-bottom: 4px;
+        }
+
+        .result-box.blue .result-label { color: #1565c0; }
+        .result-box.orange .result-label { color: #e65100; }
+        .result-box.green .result-label { color: #2e7d32; font-weight: bold; }
+        .result-box.purple .result-label { color: #6a1b9a; }
+
+        .result-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+
+        .result-box.blue .result-value { color: #0d47a1; }
+        .result-box.orange .result-value { color: #bf360c; }
+        .result-box.green .result-value { color: #1b5e20; font-size: 2.2em; }
+        .result-box.purple .result-value { color: #4a148c; }
+
+        .formula-box {
+            text-align: center;
+            padding: 12px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .formula-box p {
+            font-size: 1.2em;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 80px 20px;
+        }
+
+        .footer {
+            background: #f5f5f5;
+            padding: 16px;
+            text-align: center;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>SIMULADOR - MÓDULO DE YOUNG</h1>
+        </div>
+
+        <div class="main-content">
+            <div class="grid">
+                <div class="panel">
+                    <h2>⚙️ CONTROLES</h2>
+                    
+                    <div class="control-group">
+                        <label>Material:</label>
+                        <select id="material">
+                            <option value="Acero">Acero (E=200 GPa)</option>
+                            <option value="Aluminio">Aluminio (E=69 GPa)</option>
+                            <option value="Cobre">Cobre (E=120 GPa)</option>
+                            <option value="Titanio">Titanio (E=110 GPa)</option>
+                            <option value="Hormigon">Hormigón (E=30 GPa)</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>Fuerza aplicada (N): <span id="fuerzaValue">1000</span></label>
+                        <input type="range" id="fuerzaRange" min="100" max="5000" step="100" value="1000">
+                        <input type="number" id="fuerzaInput" value="1000">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Área transversal (mm²):</label>
+                        <input type="number" id="area" value="100">
+                    </div>
+
+                    <div class="control-group">
+                        <label>Longitud inicial (mm):</label>
+                        <input type="number" id="longitudInicial" value="500">
+                    </div>
+
+                    <button class="btn-simulate" onclick="simular()">▶ SIMULAR</button>
+                </div>
+
+                <div class="panel">
+                    <h2>📊 VISUALIZACIÓN</h2>
+                    
+                    <div class="visualization-box">
+                        <p class="state-label">Estado inicial:</p>
+                        <div class="bar" id="barInicial" style="background-color: #B0BEC5; border: 2px solid #37474F;">
+                            <span id="longitudInicialText">L₀ = 500 mm</span>
+                            <div class="arrow">
+                                <div class="arrow-line"></div>
+                                <div class="arrow-head"></div>
+                                <span class="arrow-label">F</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visualization-box" id="estadoDeformado" style="display: none;">
+                        <p class="state-label">Estado deformado:</p>
+                        <div class="bar" id="barDeformada" style="background-color: #90CAF9; border: 2px solid #1976D2;">
+                            <span id="longitudFinalText">L = 500 mm</span>
+                            <div class="arrow">
+                                <div class="arrow-line"></div>
+                                <div class="arrow-head"></div>
+                                <span class="arrow-label">F</span>
+                            </div>
+                        </div>
+                        <p class="delta-label" id="deltaText">ΔL = 0 mm</p>
+                    </div>
+
+                    <div class="graph-container">
+                        <h3 class="graph-title">Gráfico Esfuerzo vs Deformación</h3>
+                        <div id="grafico"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h2>📈 RESULTADOS</h2>
+                    <div id="resultadosContent">
+                        <div class="empty-state">
+                            Configura los parámetros y presiona SIMULAR
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Simulador educativo - Módulo de Young para ingeniería</p>
+        </div>
+    </div>
+
+    <script>
+        var materiales = {
+            'Acero': { E: 200, color: '#B0BEC5' },
+            'Aluminio': { E: 69, color: '#CFD8DC' },
+            'Cobre': { E: 120, color: '#FFAB91' },
+            'Titanio': { E: 110, color: '#B39DDB' },
+            'Hormigon': { E: 30, color: '#A1887F' }
+        };
+
+        document.getElementById('fuerzaRange').addEventListener('input', function() {
+            document.getElementById('fuerzaInput').value = this.value;
+            document.getElementById('fuerzaValue').textContent = this.value;
+        });
+
+        document.getElementById('fuerzaInput').addEventListener('input', function() {
+            document.getElementById('fuerzaRange').value = this.value;
+            document.getElementById('fuerzaValue').textContent = this.value;
+        });
+
+        document.getElementById('material').addEventListener('change', function() {
+            var color = materiales[this.value].color;
+            document.getElementById('barInicial').style.backgroundColor = color;
+        });
+
+        document.getElementById('longitudInicial').addEventListener('input', function() {
+            document.getElementById('longitudInicialText').textContent = 'L₀ = ' + this.value + ' mm';
+        });
+
+        function simular() {
+            var material = document.getElementById('material').value;
+            var fuerza = parseFloat(document.getElementById('fuerzaInput').value);
+            var area = parseFloat(document.getElementById('area').value);
+            var L0 = parseFloat(document.getElementById('longitudInicial').value);
+
+            var E = materiales[material].E * 1000;
+            var esfuerzo = fuerza / area;
+            var deformacion = esfuerzo / E;
+            var deltaL = deformacion * L0;
+            var longitudFinal = L0 + deltaL;
+            var esElastico = esfuerzo < (E * 0.002);
+
+            document.getElementById('estadoDeformado').style.display = 'block';
+            var barDeformada = document.getElementById('barDeformada');
+            var escala = 100 + (deltaL / L0) * 100;
+            barDeformada.style.width = Math.min(escala, 150) + '%';
+            document.getElementById('longitudFinalText').textContent = 'L = ' + longitudFinal.toFixed(4) + ' mm (+ΔL)';
+            document.getElementById('deltaText').textContent = 'ΔL = ' + deltaL.toFixed(4) + ' mm';
+
+            var graphData = [];
+            var maxDeformacion = deformacion * 2;
+            for (var i = 0; i <= 10; i++) {
+                var def = (maxDeformacion * i) / 10;
+                var esf = E * def;
+                graphData.push({
+                    deformacion: def,
+                    esfuerzo: esf,
+                    isCurrent: i === 5
+                });
+            }
+
+            var xData = [];
+            var yData = [];
+            var markerSizes = [];
+            var markerColors = [];
+
+            for (var j = 0; j < graphData.length; j++) {
+                xData.push(graphData[j].deformacion);
+                yData.push(graphData[j].esfuerzo);
+                markerSizes.push(graphData[j].isCurrent ? 12 : 6);
+                markerColors.push(graphData[j].isCurrent ? '#FF5722' : '#2196F3');
+            }
+
+            var trace = {
+                x: xData,
+                y: yData,
+                type: 'scatter',
+                mode: 'lines+markers',
+                line: { color: '#2196F3', width: 3 },
+                marker: {
+                    size: markerSizes,
+                    color: markerColors
+                }
+            };
+
+            var layout = {
+                xaxis: { title: 'ε (deformación)' },
+                yaxis: { title: 'σ (MPa)' },
+                margin: { t: 20, b: 40, l: 50, r: 20 },
+                height: 250
+            };
+
+            Plotly.newPlot('grafico', [trace], layout, { displayModeBar: false });
+
+            var comportamientoTexto = esElastico ? '✓ ELÁSTICO' : '⚠ PLÁSTICO';
+            var comportamientoDesc = esElastico ? 'Material recuperable' : 'Deformación permanente';
+
+            document.getElementById('resultadosContent').innerHTML = 
+                '<div class="result-box blue">' +
+                    '<p class="result-label">Esfuerzo (σ)</p>' +
+                    '<p class="result-value">' + esfuerzo.toFixed(2) + ' MPa</p>' +
+                '</div>' +
+                '<div class="result-box orange">' +
+                    '<p class="result-label">Deformación (ε)</p>' +
+                    '<p class="result-value">' + deformacion.toFixed(6) + '</p>' +
+                '</div>' +
+                '<div class="result-box green">' +
+                    '<p class="result-label">Módulo de Young (E)</p>' +
+                    '<p class="result-value">' + materiales[material].E + ' GPa</p>' +
+                '</div>' +
+                '<div class="formula-box">' +
+                    '<p>E = σ / ε</p>' +
+                '</div>' +
+                '<div class="result-box purple">' +
+                    '<p class="result-label">Comportamiento:</p>' +
+                    '<p class="result-value">' + comportamientoTexto + '</p>' +
+                    '<p class="result-label" style="margin-top: 8px; font-size: 0.75em;">' +
+                        comportamientoDesc +
+                    '</p>' +
+                '</div>';
+        }
+
+        Plotly.newPlot('grafico', [], {
+            xaxis: { title: 'ε (deformación)' },
+            yaxis: { title: 'σ (MPa)' },
+            margin: { t: 20, b: 40, l: 50, r: 20 },
+            height: 250
+        }, { displayModeBar: false });
+    </script>
+</body>
+</html>
